@@ -16,6 +16,12 @@ _MAX_REVIEWS_PER_WINDOW = 3
 class BookingReview(Document):
 	def validate(self):
 		"""Enforce data constraints at the controller level regardless of entry path."""
+		if self.submitted_via != "Google Business Profile" and not self.event_booking:
+			frappe.throw(_("Event Booking is required for this review source."))
+
+		if self.event_booking and not self.company:
+			self.company = frappe.db.get_value("Event Booking", self.event_booking, "company")
+
 		if self.rating is not None and self.rating != "":
 			try:
 				rating_int = int(self.rating)
@@ -32,6 +38,31 @@ class BookingReview(Document):
 		allowed_statuses = {"Submitted", "Approved", "Rejected"}
 		if self.review_status and self.review_status not in allowed_statuses:
 			frappe.throw(_("Invalid Review Status '{0}'.").format(self.review_status))
+
+		if self.review_status == "Approved":
+			self.is_published = 1
+		elif self.review_status == "Rejected":
+			self.is_published = 0
+
+
+@frappe.whitelist()
+def set_review_status(name, status):
+	"""Approve or reject a Booking Review (Event Manager / System Manager)."""
+	if status not in ("Approved", "Rejected", "Submitted"):
+		frappe.throw(_("Invalid status."))
+	if not name or not frappe.db.exists("Booking Review", name):
+		frappe.throw(_("Booking Review not found."))
+	if not frappe.has_permission("Booking Review", "write", name):
+		frappe.throw(_("No permission to update this review."), frappe.PermissionError)
+
+	published = 1 if status == "Approved" else 0
+	frappe.db.set_value(
+		"Booking Review",
+		name,
+		{"review_status": status, "is_published": published},
+		update_modified=True,
+	)
+	return {"name": name, "review_status": status, "is_published": published}
 
 
 @frappe.whitelist(allow_guest=False)

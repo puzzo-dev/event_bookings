@@ -175,25 +175,26 @@ def has_event_booking_permission(doc, ptype="read", user=None, debug=False):
     and writable — by name: hidden from an Event Manager's list view, but
     served by /api/resource/Event Booking/<name>.
 
-    Returns None for roles this partition does not govern, which frappe treats
-    as "no opinion" and falls through to standard permissions. Company scoping
-    is not repeated here: frappe applies Company User Permissions to single
-    documents itself.
+    On Frappe v16+, ``has_controller_permissions`` treats a falsy return
+    (including ``None``) as deny. Controllers may only deny — return ``True``
+    when this partition does not restrict the user, and ``False`` when it does.
+    Company scoping is not repeated here: frappe applies Company User
+    Permissions to single documents itself.
     """
     if not user:
         user = frappe.session.user
 
     roles = frappe.get_roles(user)
     if user == "Administrator" or "System Manager" in roles:
-        return None
+        return True
 
     # Only the planner roles are partitioned by Sales Partner. Sales/Accounts
     # users are governed by Company User Permissions alone.
     if not any(r in roles for r in ("Event Manager", "Event Assistant")):
-        return None
+        return True
 
     planner = getattr(doc, "event_planner", None)
     if not planner:
-        return None  # unassigned bookings stay visible, as in the query condition
+        return True  # unassigned bookings stay visible, as in the query condition
 
     return planner == _get_sales_partner_for_user(user)
