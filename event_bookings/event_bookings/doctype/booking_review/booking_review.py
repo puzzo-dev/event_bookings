@@ -55,32 +55,22 @@ def submit_review(event_booking, rating=None, review_text=None):
 		frappe.throw(_("Event Booking not found."))
 
 	# Only review completed events
-	booking_status = frappe.db.get_value("Event Booking", event_booking, "booking_status")
-	if booking_status not in _ALLOWED_STATUSES:
+	status = frappe.db.get_value("Event Booking", event_booking, "status")
+	if status not in _ALLOWED_STATUSES:
 		frappe.throw(
 			_(
 				"Reviews are only allowed for events that have been completed. "
 				"Current status: '{0}'."
-			).format(booking_status)
+			).format(status)
 		)
 
-	# Derive reviewer from Customer — Event Booking uses party_type / party_name
-	party_type, party_name = frappe.db.get_value(
-		"Event Booking", event_booking, ["party_type", "party_name"]
-	)
-	if party_type != "Customer":
-		frappe.throw(
-			_(
-				"Reviews can only be submitted for bookings with a Customer party type. "
-				"Current party type: '{0}'."
-			).format(party_type)
-		)
-	customer = party_name
+	# Derive reviewer from the booking's Customer (quotation-first model)
+	customer = frappe.db.get_value("Event Booking", event_booking, "customer")
 	if not customer:
 		frappe.throw(_("No customer linked to this Event Booking."))
 
 	# Authorization: determine caller type and submitted_via in one pass
-	submitted_via = _get_submitted_via(customer)
+	submitted_via = _get_submitted_via(customer, event_booking)
 	if submitted_via is None:
 		frappe.throw(
 			_(
@@ -96,12 +86,16 @@ def submit_review(event_booking, rating=None, review_text=None):
 
 	# Rate limiting per customer+event — atomic INCR so concurrent submits cannot
 	# both read a stale count and slip past the cap (check-then-set race).
-	_cache_key = f"event_booking_review_limit:{customer}:{event_booking}"
-	_redis = frappe.cache()
-	_count = _redis.incr(_cache_key)
+	# make_key prefixes the site's db_name. Without it the counter was shared by
+	# every site on the bench: two tenants with the same customer and booking
+	# names throttled each other, and one could exhaust the other's allowance.
+	_cache_key = frappe.cache.make_key(
+		f"event_booking_review_limit:{customer}:{event_booking}"
+	)
+	_count = frappe.cache.incr(_cache_key)
 	if _count == 1:
 		# First hit in this window — arm the TTL.
-		_redis.expire(_cache_key, _RATE_LIMIT_WINDOW)
+		frappe.cache.expire(_cache_key, _RATE_LIMIT_WINDOW)
 	if _count > _MAX_REVIEWS_PER_WINDOW:
 		frappe.throw(_("Rate limit exceeded. Please try again later."))
 
@@ -124,10 +118,17 @@ def submit_review(event_booking, rating=None, review_text=None):
 	if len(review_text) > _MAX_REVIEW_TEXT:
 		frappe.throw(_("Review text must not exceed {0} characters.").format(_MAX_REVIEW_TEXT))
 
-	# Duplicate prevention (same customer + event, 24h window)
+	# Duplicate prevention (same customer + event, 24h window).
+	#
+	# Keyed on the booking and the customer, not on reviewer_email. The email is
+	# derived from whatever contact the customer happens to have, so it is blank
+	# on customers with none — and a blank matched every other blank, which made
+	# the window either far too wide or, once two such customers existed,
+	# nonsense. The booking already belongs to exactly one customer, so the
+	# booking is the key.
 	last_review = frappe.db.get_value(
 		"Booking Review",
-		{"event_booking": event_booking, "reviewer_email": reviewer_email},
+		{"event_booking": event_booking},
 		"creation",
 		order_by="creation desc",
 	)
@@ -149,13 +150,13 @@ def submit_review(event_booking, rating=None, review_text=None):
 	return {"message": "Review submitted successfully.", "name": review.name}
 
 
-def _get_submitted_via(customer):
+def _get_submitted_via(customer, event_booking=None):
 	"""Return the submitted_via label for the current caller, or None if not authorised.
 
 	Priority:
 	1. Administrator / system API user → "Public Link"
 	   (public form authenticates with owner API credentials in the background)
-	2. Event Manager role → "Event Manager"
+	2. Event Manager who can read *this* booking → "Event Manager"
 	   (desk submission; manager knows the customer from the booking context)
 	3. Frappe user linked to the customer → "Direct"
 	   (customer self-service via portal or direct API call)
@@ -167,7 +168,15 @@ def _get_submitted_via(customer):
 
 	roles = frappe.get_roles(user)
 	if "Event Manager" in roles:
-		return "Event Manager"
+		# Holding the role was the whole test, for any booking on the site.
+		# Event Managers are partitioned by Sales Partner (see
+		# permissions.has_event_booking_permission), so a manager could review a
+		# booking they are not allowed to open — and the review carries the
+		# customer's name, so it reads as the customer's own words.
+		if event_booking is None or frappe.has_permission(
+			"Event Booking", ptype="read", doc=event_booking, user=user
+		):
+			return "Event Manager"
 
 	if _user_linked_to_customer(user, customer):
 		return "Direct"

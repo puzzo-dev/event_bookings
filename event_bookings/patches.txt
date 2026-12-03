@@ -1,9 +1,19 @@
 [pre_model_sync]
 # Patches added in this section will be executed before doctypes are migrated
 # Read docs to understand patches: https://frappeframework.com/docs/v14/user/en/database-migrations
+event_bookings.patches.rename_event_settings_doctype
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
 event_bookings.patches.seed_event_types
 event_bookings.patches.remove_cost_center_auto_create_field
-event_bookings.patches.drop_event_booking_settings
+event_bookings.patches.rename_event_cost_center
+event_bookings.patches.backfill_booking_customer
+event_bookings.patches.migrate_in_preparation_to_confirmed
+event_bookings.patches.cleanup_legacy_dashboard_artefacts
+event_bookings.patches.backfill_lifecycle_dates
+event_bookings.patches.rename_booking_status_to_status
+event_bookings.patches.resync_stranded_invoice_payments
+event_bookings.patches.backfill_items_used
+event_bookings.patches.resync_standard_notifications
+event_bookings.patches.index_hot_columns

@@ -1,8 +1,8 @@
-# Event Bookings — User Story & Workflow Trace
+# Events Management — User Story & Workflow Trace
 
 ## Overview
 
-A corporate event management company uses ERPNext + Event Bookings to handle the full lifecycle from first client inquiry through post-event review and payment reconciliation.
+A corporate event management company uses ERPNext + Events Management to handle the full lifecycle from first client inquiry through post-event review and payment reconciliation.
 
 ---
 
@@ -78,10 +78,11 @@ The client requests changes to the catering package.
 Client accepts the quote.
 
 **Actor:** Event Manager  
-**Action:** Submits the Quotation in ERPNext (Sales team flow). Quotation `on_submit` hook fires → `on_quotation_submit()` updates `booking_status` to **Confirmed** on the linked Event Booking.
+**Action:** Submits the Quotation in ERPNext (Sales team flow). Quotation `on_submit` hook fires → `on_quotation_submit()` updates `status` to **Confirmed** on the linked Event Booking.
 
 **System behaviour (automatic):**
 - `handle_status_transition()` calls `ensure_event_cost_center()`
+- If `auto_create_cost_center_per_event` is enabled in Event Settings, a dedicated Cost Center `EVT-2026-0001 - Ahmed & Fatima Wedding - ABC` is created under the default parent
 - The Cost Center is linked to the booking for accurate P&L tracking per event
 
 ---
@@ -101,7 +102,7 @@ Event is 3 weeks away. Logistics begin.
 - When Shift Assignments are saved, `on_shift_assignment_update()` increments `qty_assigned` on the matching `Event Staff Requirement` row
 
 **Scheduled (daily):**
-- `send_unstaffed_alerts()` queries bookings in "In Preparation" where `qty_assigned < qty_required` and fires the **Event Under-Staffed Alert** Frappe Notification to Event Managers
+- `send_unstaffed_alerts()` queries Confirmed bookings where `qty_assigned < qty_required` and emails Event Managers a single grouped digest — a per-document Frappe Notification cannot aggregate across bookings, which is why this one stays in the scheduler
 
 ---
 
@@ -114,7 +115,7 @@ The event runs. Staff collect consumables from the warehouse (ERPNext Stock Entr
 
 **System behaviour:**
 - Sales team creates Sales Order from the Quotation in ERPNext
-- `on_submit` of Sales Order → `on_sales_order_submit()` sets `booking_status = Invoiced` on the Event Booking and updates `sales_order` link
+- `on_submit` of Sales Order → `on_sales_order_submit()` sets `status = Invoiced` on the Event Booking and updates `sales_order` link
 - `total_actual` recalculated from Sales Order line items
 
 ---
@@ -135,7 +136,7 @@ The event runs. Staff collect consumables from the warehouse (ERPNext Stock Entr
 **Scheduled (daily — automatic):**
 - `sync_invoice_payment_status()` runs a single SQL UPDATE JOIN:
   - Finds all `Invoiced` Event Bookings where the linked Sales Invoice `status = 'Paid'`
-  - Sets `booking_status = 'Paid'` in bulk, no full controller chain needed
+  - Sets `status = 'Paid'` in bulk, no full controller chain needed
 
 No manual action required.
 
@@ -193,8 +194,8 @@ Profitability per event = **Revenue** (actual or estimated) − **COGS** − **D
 ## Status Machine
 
 ```
-New → Quoted → Negotiating → Confirmed → In Preparation → Executed → Invoiced → Paid
- └─────────────────────────────────────────────────────────────────────────────→ Cancelled
+New → Quoted → Invoiced → Confirmed → Paid → Executed
+ └────────────────────────────────────────────────────→ Cancelled
 ```
 
 Every transition is validated by `VALID_STATUS_TRANSITIONS`. Forward-only; no backward moves (except Cancelled from any state).

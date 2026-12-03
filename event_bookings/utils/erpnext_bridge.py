@@ -154,50 +154,53 @@ def make_customer_from_lead(lead_name: str):
 			_("Customer management is not available. ERPNext must be installed to convert a Lead to a Customer.")
 		)
 
-	# Preferred: delegate to ERPNext's official CRM converter.
-	# v16+ relocated make_customer from crm.doctype.lead.lead to
-	# crm.doctype.lead.mapper, so try the v16 path first and fall back to v15.
-	# Without this the v15 import raises ImportError on a v16/v17 bench and the
-	# caller silently degrades to the field-copy path, losing the address and
-	# contact linking that ERPNext's mapper performs.
+	# Preferred: delegate to ERPNext's official CRM converter
 	if is_erpnext_installed():
 		try:
-			try:
-				from erpnext.crm.doctype.lead.mapper import make_customer  # v16+
-			except ImportError:
-				from erpnext.crm.doctype.lead.lead import make_customer  # v15
+			from erpnext.crm.doctype.lead.lead import make_customer
 
 			customer_doc = make_customer(lead_name)
 		except (ImportError, AttributeError):
-			# ERPNext API changed again — degrade gracefully
+			# ERPNext API changed — degrade gracefully
 			customer_doc = _build_customer_from_lead_fields(lead_name)
 	else:
 		customer_doc = _build_customer_from_lead_fields(lead_name)
 
-	# Ensure ERPNext mandatory fields always have safe defaults
-	if not getattr(customer_doc, "customer_group", None):
-		customer_doc.customer_group = default_non_group("Customer Group", "customer_group")
+	# Ensure ERPNext mandatory fields always have safe defaults.
+	# Lead carries no customer_group of its own, so any group on the mapped
+	# doc came from a default (Selling Settings / field default) — the Event
+	# Booking Settings value takes priority over those defaults (S-2).
+	settings_group = _get_settings_value("default_customer_group")
+	if settings_group:
+		customer_doc.customer_group = settings_group
+	elif not getattr(customer_doc, "customer_group", None):
+		customer_doc.customer_group = (
+			frappe.db.get_default("customer_group")
+			or frappe.db.get_value("Customer Group", {"is_group": 0}, "name")
+			or "All Customer Groups"
+		)
 
 	if not getattr(customer_doc, "territory", None):
-		customer_doc.territory = default_non_group("Territory", "territory")
+		customer_doc.territory = (
+			frappe.db.get_default("territory")
+			or frappe.db.get_value("Territory", {"is_group": 0}, "name")
+			or "All Territories"
+		)
 
 	return customer_doc
 
 
-def default_non_group(doctype: str, default_key: str):
-	"""Return a usable non-group node for *doctype*, or None.
+def _get_settings_value(fieldname):
+	"""Read a field from Event Booking Settings (Single), tolerant of missing record.
 
-	Customer.validate rejects group nodes outright ("Cannot select a Group type
-	Customer Group"), so the site default is only usable when it is a leaf —
-	the old ``or "All Customer Groups"`` fallback named a group node and would
-	have swapped one blocking dialog for another.  Returning None when no leaf
-	exists is deliberate: leaving the field blank is better than setting a
-	value ERPNext will refuse.
+	Served from Frappe's document cache rather than the database. Unlike the
+	toggles in utils.status, this goes through the document layer, so a save
+	invalidates the cache and no staleness window exists.
 	"""
-	default = frappe.db.get_default(default_key)
-	if default and not frappe.db.get_value(doctype, default, "is_group"):
-		return default
-	return frappe.db.get_value(doctype, {"is_group": 0}, "name")
+	try:
+		return frappe.get_cached_value("Event Booking Settings", "Event Booking Settings", fieldname)
+	except Exception:
+		return None
 
 
 def _build_customer_from_lead_fields(lead_name: str):
