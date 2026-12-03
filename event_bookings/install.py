@@ -56,7 +56,8 @@ def after_migrate():
 	# worker was running when the app was installed — see
 	# _ensure_dimension_fields. A no-op once they exist.
 	if is_erpnext_installed():
-		_ensure_dimension_fields()
+		create_accounting_dimension()
+		create_custom_fields()
 		create_default_settings()
 	ensure_role_profiles()
 	upgrade_designation_for_hrms()  # re-apply on every migrate — JSON resets it to Data
@@ -450,15 +451,21 @@ def _ensure_dimension_fields():
 
 	Cheap to check and idempotent, so it runs on install and on migrate.
 	"""
-	if frappe.db.has_column("Sales Invoice", "event_booking"):
-		return
-
 	try:
 		from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import (
+			get_doctypes_with_dimensions,
 			make_dimension_in_accounting_doctypes,
 		)
 
 		doc = frappe.get_doc("Accounting Dimension", "Event Booking")
+		missing = [
+			doctype
+			for doctype in get_doctypes_with_dimensions()
+			if frappe.db.table_exists(doctype) and not frappe.db.has_column(doctype, doc.fieldname)
+		]
+		if not missing:
+			return
+
 		make_dimension_in_accounting_doctypes(doc)
 		frappe.db.commit()
 	except Exception:
