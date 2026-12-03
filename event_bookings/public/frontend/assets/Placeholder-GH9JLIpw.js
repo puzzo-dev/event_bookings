@@ -1,0 +1,2 @@
+import{E as c,a as l,c as n,e as t,t as s,f as o}from"./index-D48VwI5j.js";const d={class:"rounded-xl border border-dashed border-gray-300 bg-white p-8"},i={class:"text-xl font-semibold text-gray-900"},m={class:"mt-2 max-w-xl text-sm text-gray-600"},x={__name:"Placeholder",setup(_){const e=c(),a=o(()=>e.meta.title||"Coming soon"),r=o(()=>e.meta.placeholder||"This screen is not built yet.");return(u,p)=>(l(),n("div",d,[t("h1",i,s(a.value),1),t("p",m,s(r.value),1)]))}};export{x as default};
+//# sourceMappingURL=Placeholder-GH9JLIpw.js.map

@@ -1,29 +1,40 @@
 {
  "actions": [],
  "allow_rename": 1,
- "autoname": "format:BR-.YYYY.-.#####",
+ "autoname": "format:BR-{YYYY}-{#####}",
  "creation": "2026-06-15 16:00:00.000000",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "event_booking",
+  "company",
   "reviewer_name",
   "reviewer_email",
   "rating",
   "review_text",
   "review_status",
   "is_published",
-  "submitted_via"
+  "submitted_via",
+  "google_review_id",
+  "review_date"
  ],
  "fields": [
   {
+   "description": "Required for portal/desk reviews. Optional for Google Business Profile pulls until a manager links a booking.",
    "fieldname": "event_booking",
    "fieldtype": "Link",
    "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Event Booking",
-   "options": "Event Booking",
-   "reqd": 1
+   "options": "Event Booking"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company"
   },
   {
    "fieldname": "reviewer_name",
@@ -70,13 +81,25 @@
    "default": "Direct",
    "fieldname": "submitted_via",
    "fieldtype": "Select",
+   "in_standard_filter": 1,
    "label": "Submitted Via",
-   "options": "Public Link\nDirect\nEvent Manager"
+   "options": "Public Link\nDirect\nEvent Manager\nGoogle Business Profile"
+  },
+  {
+   "fieldname": "google_review_id",
+   "fieldtype": "Data",
+   "label": "Google Review ID",
+   "unique": 1
+  },
+  {
+   "fieldname": "review_date",
+   "fieldtype": "Date",
+   "label": "Review Date"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-06-15 16:00:00.000000",
+ "modified": "2026-10-10 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Event Bookings",
  "name": "Booking Review",
