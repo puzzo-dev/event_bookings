@@ -14,6 +14,7 @@ def after_install():
 	- Repairs the standard Notification module files
 	- Registers Event Booking as an Accounting Dimension
 	- Creates custom fields on native doctypes
+	- Seeds Role Profiles for staff onboarding
 	"""
 	seed_event_types()
 	create_email_templates()
@@ -21,11 +22,12 @@ def after_install():
 	# the checkout, but a partial or packaged install may not, and a standard
 	# Notification with no module file fails the save that triggers it.
 	_repair_standard_notifications()
-	if is_erpnext_installed():
-		create_event_coa_accounts()    # requires Account + Company DocTypes
-		create_accounting_dimension()  # auto-creates system custom fields on SO, SI, SE, PI, EC
-		create_custom_fields()         # creates remaining app custom fields
-		create_default_settings()      # one Event Booking Settings record per company
+	# ERPNext is required_apps — these always run on a valid install.
+	create_event_coa_accounts()
+	create_accounting_dimension()
+	create_custom_fields()
+	create_default_settings()
+	ensure_role_profiles()
 	upgrade_designation_for_hrms()  # Link(Designation) when HRMS present, Data otherwise
 
 
@@ -40,9 +42,8 @@ def after_migrate():
 	truth.  One-off repairs for legacy sites belong in event_bookings/patches/,
 	not in a hook that re-runs on every migrate.
 
-	What remains: Event Booking Settings for companies added after install, and
-	the HRMS Designation field upgrade (bench migrate resets it to the JSON
-	baseline before this hook runs).
+	What remains: Event Booking Settings for companies added after install,
+	Role Profiles, and the HRMS Designation field upgrade.
 	"""
 	# Standard Notifications: Frappe imports a module file for each one before
 	# sending, and a missing file does not skip the alert — it raises inside the
@@ -51,13 +52,46 @@ def after_migrate():
 	# worse. Written back if absent.
 	_repair_standard_notifications()
 
+	# Self-heal a site whose dimension fields never got created because no
+	# worker was running when the app was installed — see
+	# _ensure_dimension_fields. A no-op once they exist.
 	if is_erpnext_installed():
-		# Self-heal a site whose dimension fields never got created because no
-		# worker was running when the app was installed — see
-		# _ensure_dimension_fields. A no-op once they exist.
 		_ensure_dimension_fields()
 		create_default_settings()
+	ensure_role_profiles()
 	upgrade_designation_for_hrms()  # re-apply on every migrate — JSON resets it to Data
+
+
+def ensure_role_profiles():
+	"""Create Role Profiles so new users are not left with a lone empty role.
+
+	- Events Management: Event Manager + Sales User (bookings + quoting)
+	- Events Assistant: Event Assistant only (read-focused desk/portal)
+	"""
+	profiles = {
+		"Events Management": ["Event Manager", "Sales User"],
+		"Events Assistant": ["Event Assistant"],
+	}
+	for profile_name, roles in profiles.items():
+		wanted = [r for r in roles if frappe.db.exists("Role", r)]
+		if not wanted:
+			continue
+
+		if frappe.db.exists("Role Profile", profile_name):
+			doc = frappe.get_doc("Role Profile", profile_name)
+		else:
+			doc = frappe.new_doc("Role Profile")
+			doc.role_profile = profile_name
+
+		existing = {row.role for row in doc.roles}
+		missing = [r for r in wanted if r not in existing]
+		if not doc.is_new() and not missing:
+			continue
+
+		for role in missing:
+			doc.append("roles", {"role": role})
+		doc.flags.ignore_permissions = True
+		doc.save()
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,108 @@
+{
+ "app": "event_bookings",
+ "doctype": "Sidebar",
+ "header_icon": "calendar",
+ "items": [
+  {
+   "icon": "calendar",
+   "label": "Events Management",
+   "link_to": "Events Management",
+   "link_type": "Workspace",
+   "type": "Link"
+  },
+  {
+   "icon": "chart",
+   "label": "Event Bookings",
+   "link_to": "Event Bookings",
+   "link_type": "Dashboard",
+   "type": "Link"
+  },
+  {
+   "icon": "tags",
+   "label": "Event Type",
+   "link_to": "Event Type",
+   "link_type": "DocType",
+   "type": "Link"
+  },
+  {
+   "icon": "settings",
+   "label": "Event Booking Settings",
+   "link_to": "Event Booking Settings",
+   "link_type": "DocType",
+   "type": "Link"
+  },
+  {
+   "icon": "ticket",
+   "label": "Event Booking",
+   "link_to": "Event Booking",
+   "link_type": "DocType",
+   "type": "Link"
+  },
+  {
+   "icon": "star",
+   "label": "Booking Review",
+   "link_to": "Booking Review",
+   "link_type": "DocType",
+   "type": "Link"
+  },
+  {
+   "collapsible": 1,
+   "icon": "file-chart-column",
+   "indent": 1,
+   "label": "Reports",
+   "type": "Section Break"
+  },
+  {
+   "child": 1,
+   "icon": "table",
+   "label": "Event Booking Profitability",
+   "link_to": "Event Booking Profitability",
+   "link_type": "Report",
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "icon": "table",
+   "label": "Event Booking Trends",
+   "link_to": "Event Booking Trends",
+   "link_type": "Report",
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "icon": "table",
+   "label": "Events By Event Type",
+   "link_to": "Events By Event Type",
+   "link_type": "Report",
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "icon": "table",
+   "label": "Event Booking Pipeline",
+   "link_to": "Event Booking Pipeline",
+   "link_type": "Report",
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "icon": "table",
+   "label": "Event Inquiry vs Conversion",
+   "link_to": "Event Inquiry vs Conversion",
+   "link_type": "Report",
+   "type": "Link"
+  },
+  {
+   "child": 1,
+   "icon": "table",
+   "label": "Event Lead Conversion Funnel",
+   "link_to": "Event Lead Conversion Funnel",
+   "link_type": "Report",
+   "type": "Link"
+  }
+ ],
+ "module": "Event Bookings",
+ "name": "Event Bookings",
+ "standard": 1,
+ "title": "Event Bookings"
+}

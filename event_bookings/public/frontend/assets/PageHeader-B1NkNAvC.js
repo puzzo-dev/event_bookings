@@ -1,0 +1,2 @@
+import{a6 as a,a as o,i as r,e,O as t,aJ as c}from"./index-B3D3bEij.js";const n={},i={class:"flex h-10.5 items-center justify-between py-[7px] pl-5"},l={class:"flex min-w-0 items-center gap-2"},d={class:"flex items-center gap-2"};function p(s,_){return o(),r(c,{to:"#app-header"},[e("header",i,[e("div",l,[t(s.$slots,"left")]),e("div",d,[t(s.$slots,"right")])])])}const h=a(n,[["render",p]]);export{h as P};
+//# sourceMappingURL=PageHeader-B1NkNAvC.js.map

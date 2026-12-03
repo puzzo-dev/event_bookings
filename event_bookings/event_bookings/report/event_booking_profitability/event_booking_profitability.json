@@ -11,7 +11,7 @@
  "idx": 0,
  "is_standard": "Yes",
  "letter_head": null,
- "modified": "2026-09-06 06:22:00.784693",
+ "modified": "2026-10-10 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Event Bookings",
  "name": "Event Booking Profitability",
@@ -26,6 +26,9 @@
    "role": "Event Manager"
   },
   {
+   "role": "Event Assistant"
+  },
+  {
    "role": "Sales Manager"
   },
   {
@@ -33,6 +36,9 @@
   },
   {
    "role": "System Manager"
+  },
+  {
+   "role": "Sales User"
   }
  ],
  "timeout": 0
