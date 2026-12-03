@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#app {
+	height: 100%;
+	background: var(--surface-base, #fff);
+	color: var(--ink-gray-9, inherit);
+}
+
+.dialog-content:has(.portal-form-dialog) {
+	width: 50vw;
+	max-width: 50vw;
+}

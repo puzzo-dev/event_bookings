@@ -28,6 +28,12 @@
   },
   {
    "role": "System Manager"
+  },
+  {
+   "role": "Sales User"
+  },
+  {
+   "role": "Accounts User"
   }
  ],
  "timeout": 0

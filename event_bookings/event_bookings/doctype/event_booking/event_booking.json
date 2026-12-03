@@ -447,8 +447,13 @@
    "write": 1
   },
   {
+   "email": 1,
+   "export": 1,
+   "print": 1,
    "read": 1,
-   "role": "Event Assistant"
+   "report": 1,
+   "role": "Event Assistant",
+   "share": 1
   },
   {
    "amend": 1,

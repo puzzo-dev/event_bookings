@@ -10,12 +10,19 @@
   "auto_executed_after_event_date",
   "sec_defaults",
   "default_customer_group",
+  "default_sales_taxes_and_charges_template",
   "col_defaults",
   "default_warehouse",
+  "sec_google_business",
+  "google_business_location_id",
+  "google_business_profile_token",
+  "col_google_business",
+  "google_reviews_last_synced",
   "sec_notifications",
   "pre_event_reminder_days",
   "col_notifications",
-  "require_review"
+  "require_review",
+  "portal_form_layouts"
  ],
  "fields": [
   {
@@ -54,6 +61,13 @@
    "options": "Customer Group"
   },
   {
+   "description": "Used by the staff portal for quotations and sales. Empty falls back to the company default Sales Taxes and Charges Template.",
+   "fieldname": "default_sales_taxes_and_charges_template",
+   "fieldtype": "Link",
+   "label": "Default Sales Taxes and Charges Template",
+   "options": "Sales Taxes and Charges Template"
+  },
+  {
    "fieldname": "col_defaults",
    "fieldtype": "Column Break"
   },
@@ -63,6 +77,33 @@
    "label": "Default Warehouse (for Stock Movement)",
    "options": "Warehouse",
    "description": "Prefilled as source/target warehouse when creating Stock Entries from an Event Booking."
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_google_business",
+   "fieldtype": "Section Break",
+   "label": "Google Business Profile"
+  },
+  {
+   "description": "Location resource name, e.g. accounts/{accountId}/locations/{locationId}",
+   "fieldname": "google_business_location_id",
+   "fieldtype": "Data",
+   "label": "Google Business Location ID"
+  },
+  {
+   "fieldname": "google_business_profile_token",
+   "fieldtype": "Password",
+   "label": "Google Business Profile Token"
+  },
+  {
+   "fieldname": "col_google_business",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "google_reviews_last_synced",
+   "fieldtype": "Datetime",
+   "label": "Google Reviews Last Synced",
+   "read_only": 1
   },
   {
    "collapsible": 1,
@@ -90,7 +131,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-06-24 00:00:00.000000",
+ "modified": "2026-10-10 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Event Bookings",
  "name": "Event Booking Settings",
