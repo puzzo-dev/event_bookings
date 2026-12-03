@@ -15,6 +15,7 @@ event used, so they are left alone and counted in the log instead.
 
 import frappe
 
+from event_bookings.install import create_accounting_dimension
 from event_bookings.utils.stock_movements import sync_booking
 
 
@@ -22,6 +23,8 @@ def execute():
 	if not frappe.db.has_column("Stock Entry", "event_booking"):
 		# The accounting dimension has not been created yet; nothing to project.
 		return
+
+	create_accounting_dimension()
 
 	bookings = frappe.db.sql_list(
 		"""
